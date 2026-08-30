@@ -1,0 +1,36 @@
+import { Modal, Pressable, StyleSheet, Text } from 'react-native';
+
+import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
+import { fontFamilies, palette, radii, spacing } from '@/constants/design';
+
+export function PermissionErrorSheet({
+  visible,
+  message,
+  onRetry,
+  onClose,
+}: {
+  visible: boolean;
+  message: string;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose}>
+        <Pressable accessibilityViewIsModal style={styles.sheet} onPress={() => undefined}>
+          <Text style={styles.title}>저장할 수 없어요</Text>
+          <Text style={styles.message}>{message}</Text>
+          <PrimaryButton onPress={onRetry}>다시 시도</PrimaryButton>
+          <SecondaryButton onPress={onClose}>닫기</SecondaryButton>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(48,31,20,0.38)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: palette.canvas, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  title: { color: palette.ink, fontFamily: fontFamilies.serifBold, fontSize: 22 },
+  message: { color: palette.muted, fontFamily: fontFamilies.serif, fontSize: 14, lineHeight: 22 },
+});

@@ -1,0 +1,81 @@
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Image, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+
+import { AppScreen } from '@/components/AppScreen';
+import { AuraBackdrop } from '@/components/AuraBackdrop';
+import { PrimaryButton } from '@/components/Buttons';
+import { CountdownRing } from '@/components/CountdownRing';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { fontFamilies, palette, radii, spacing } from '@/constants/design';
+import { getThemeById } from '@/data/themes';
+import { getResolvedCardById } from '@/hooks/useResolvedCatalog';
+import { useCreateFlow } from '@/store/CreateFlowContext';
+
+const envSeconds = Number(process.env.EXPO_PUBLIC_RITUAL_TEST_SECONDS);
+const RITUAL_SECONDS = __DEV__ && Number.isFinite(envSeconds) && envSeconds > 0 ? Math.floor(envSeconds) : 60;
+
+export default function RitualScreen() {
+  const { draft } = useCreateFlow();
+  const theme = getThemeById(draft.themeId ?? '');
+  const card = getResolvedCardById(draft.cardId);
+  const [remaining, setRemaining] = useState(RITUAL_SECONDS);
+  const [running, setRunning] = useState(false);
+  const completed = useRef(false);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') setRunning(false);
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!running || completed.current) return;
+    const interval = setInterval(() => {
+      setRemaining((value) => {
+        if (value <= 1) {
+          clearInterval(interval);
+          completed.current = true;
+          setRunning(false);
+          requestAnimationFrame(() => router.replace('/create/result'));
+          return 0;
+        }
+        return value - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [running]);
+
+  if (!theme || !card) {
+    return (
+      <AppScreen><ScreenHeader title="심상화" /><Text style={styles.error}>먼저 테마와 카드를 선택해주세요.</Text></AppScreen>
+    );
+  }
+
+  return (
+    <AppScreen scroll={false} contentStyle={styles.content}>
+      <ScreenHeader title="카드와 문장에 집중하며 마음을 모아보세요." />
+      <View style={styles.stage}>
+        <AuraBackdrop primary={theme.colors.auraPrimary} secondary={theme.colors.auraSecondary} animated={running} />
+        <Image source={card.image} style={styles.card} resizeMode="contain" />
+      </View>
+      <Text style={styles.guide}>{running ? '천천히 숨을 쉬며 이 문장을 마음속으로 읽어보세요.' : remaining < RITUAL_SECONDS ? '화면으로 돌아왔어요. 준비되면 이어서 집중하세요.' : '준비가 되면 1분 집중을 시작하세요.'}</Text>
+      <CountdownRing remaining={remaining} total={RITUAL_SECONDS} />
+      <Text style={[styles.affirmation, { color: theme.colors.text }]} numberOfLines={2}>{draft.affirmationText}</Text>
+      <PrimaryButton disabled={running} onPress={() => setRunning(true)} style={styles.start}>
+        {remaining < RITUAL_SECONDS ? '이어서 시작' : '시작'}
+      </PrimaryButton>
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { alignItems: 'center', paddingBottom: spacing.lg },
+  stage: { width: '100%', flex: 1, minHeight: 230, maxHeight: 350, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.lg },
+  card: { width: '48%', height: '84%' },
+  guide: { color: palette.muted, fontFamily: fontFamilies.serif, fontSize: 13, lineHeight: 21, textAlign: 'center', marginVertical: spacing.md },
+  affirmation: { fontFamily: fontFamilies.serifMedium, fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: spacing.lg },
+  start: { width: '100%', marginTop: spacing.lg },
+  error: { color: palette.danger, textAlign: 'center', fontFamily: fontFamilies.serif },
+});
