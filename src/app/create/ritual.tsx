@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { AppScreen } from '@/components/AppScreen';
 import { AuraBackdrop } from '@/components/AuraBackdrop';
-import { PrimaryButton } from '@/components/Buttons';
+import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { CountdownRing } from '@/components/CountdownRing';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { fontFamilies, palette, radii, spacing } from '@/constants/design';
@@ -22,6 +22,21 @@ export default function RitualScreen() {
   const [remaining, setRemaining] = useState(RITUAL_SECONDS);
   const [running, setRunning] = useState(false);
   const completed = useRef(false);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearTimer = useCallback(() => {
+    if (intervalRef.current === null) return;
+    clearInterval(intervalRef.current);
+    intervalRef.current = null;
+  }, []);
+
+  const completeRitual = useCallback(() => {
+    if (completed.current) return;
+    completed.current = true;
+    clearTimer();
+    setRunning(false);
+    requestAnimationFrame(() => router.replace('/create/result'));
+  }, [clearTimer]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -32,20 +47,15 @@ export default function RitualScreen() {
 
   useEffect(() => {
     if (!running || completed.current) return;
-    const interval = setInterval(() => {
-      setRemaining((value) => {
-        if (value <= 1) {
-          clearInterval(interval);
-          completed.current = true;
-          setRunning(false);
-          requestAnimationFrame(() => router.replace('/create/result'));
-          return 0;
-        }
-        return value - 1;
-      });
+    intervalRef.current = setInterval(() => {
+      setRemaining((value) => Math.max(0, value - 1));
     }, 1000);
-    return () => clearInterval(interval);
-  }, [running]);
+    return clearTimer;
+  }, [clearTimer, running]);
+
+  useEffect(() => {
+    if (remaining === 0) completeRitual();
+  }, [completeRitual, remaining]);
 
   if (!theme || !card) {
     const target = theme ? '/create/card' : '/create/theme';
@@ -61,7 +71,7 @@ export default function RitualScreen() {
   }
 
   return (
-    <AppScreen scroll={false} contentStyle={styles.content}>
+    <AppScreen contentStyle={styles.content}>
       <ScreenHeader title="카드와 문장에 집중하며 마음을 모아보세요." />
       <View style={styles.stage}>
         <AuraBackdrop primary={theme.colors.auraPrimary} secondary={theme.colors.auraSecondary} animated={running} />
@@ -73,6 +83,9 @@ export default function RitualScreen() {
       <PrimaryButton disabled={running} onPress={() => setRunning(true)} style={styles.start}>
         {remaining < RITUAL_SECONDS ? '이어서 시작' : '시작'}
       </PrimaryButton>
+      <SecondaryButton onPress={completeRitual} style={styles.finish}>
+        완성된 부적 보기
+      </SecondaryButton>
     </AppScreen>
   );
 }
@@ -84,5 +97,6 @@ const styles = StyleSheet.create({
   guide: { color: palette.muted, fontFamily: fontFamilies.serif, fontSize: 13, lineHeight: 21, textAlign: 'center', marginVertical: spacing.md },
   affirmation: { fontFamily: fontFamilies.serifMedium, fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: spacing.lg },
   start: { width: '100%', marginTop: spacing.lg },
+  finish: { width: '100%', marginTop: spacing.sm },
   error: { color: palette.danger, textAlign: 'center', fontFamily: fontFamilies.serif, fontSize: 15, lineHeight: 24, marginVertical: spacing.xl },
 });
