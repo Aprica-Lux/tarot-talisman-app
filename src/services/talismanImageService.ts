@@ -13,22 +13,60 @@ export type CapturedTalisman = {
   format: 'jpg';
 };
 
+export class PhotoLibraryPermissionError extends Error {
+  constructor(readonly canAskAgain: boolean) {
+    super('사진에 저장하려면 사진 접근 권한이 필요해요.');
+    this.name = 'PhotoLibraryPermissionError';
+  }
+}
+
+function logPhotoSaveFailure(
+  stage: string,
+  reason: unknown,
+  details?: Record<string, unknown>,
+) {
+  console.error(`[TalismanPhotoSave] ${stage}`, reason, details ?? {});
+}
+
+async function resizeWebCapture(dataUri: string): Promise<string> {
+  const image = new window.Image();
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error('Captured talisman image could not be decoded'));
+    image.src = dataUri;
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = OUTPUT_WIDTH;
+  canvas.height = OUTPUT_HEIGHT;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Talisman export canvas is unavailable');
+  context.drawImage(image, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+  return canvas.toDataURL('image/jpeg', 0.95);
+}
+
 export async function captureAndPersistTalisman(
   viewRef: RefObject<View | null>,
   id: string,
 ): Promise<CapturedTalisman> {
   if (!viewRef.current) throw new Error('Talisman canvas is not ready');
 
-  const temporaryUri = await captureRef(viewRef, {
-    format: 'jpg',
-    quality: 0.95,
-    result: 'tmpfile',
-    width: OUTPUT_WIDTH,
-    height: OUTPUT_HEIGHT,
-  });
+  const temporaryUri = await captureRef(
+    viewRef,
+    Platform.OS === 'web'
+      ? { format: 'jpg', quality: 0.95, result: 'data-uri' }
+      : {
+          format: 'jpg',
+          quality: 0.95,
+          result: 'tmpfile',
+          width: OUTPUT_WIDTH,
+          height: OUTPUT_HEIGHT,
+        },
+  );
 
   if (Platform.OS === 'web') {
-    return { uri: temporaryUri, width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT, format: 'jpg' };
+    const resizedUri = await resizeWebCapture(temporaryUri);
+    return { uri: resizedUri, width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT, format: 'jpg' };
   }
 
   const { Directory, File, Paths } = await import('expo-file-system');
@@ -44,12 +82,62 @@ export async function captureAndPersistTalisman(
 }
 
 export async function saveTalismanToPhotoLibrary(uri: string): Promise<void> {
-  const MediaLibrary = await import('expo-media-library');
-  const permission = await MediaLibrary.requestPermissionsAsync(true);
-  if (!permission.granted) {
-    throw new Error('사진에 저장하려면 사진 접근 권한이 필요해요.');
+  if (Platform.OS === 'web') {
+    throw new Error('사진 저장은 Android 또는 iOS 앱에서 사용할 수 있어요.');
   }
-  await MediaLibrary.saveToLibraryAsync(uri);
+
+  let MediaLibrary: typeof import('expo-media-library');
+  try {
+    MediaLibrary = await import('expo-media-library');
+  } catch (reason) {
+    logPhotoSaveFailure('media-library-import', reason, { uri });
+    throw new Error('이미지를 저장하지 못했어요. 다시 시도해주세요.');
+  }
+
+  let sourceFile: InstanceType<typeof import('expo-file-system').File>;
+  try {
+    const { File } = await import('expo-file-system');
+    sourceFile = new File(uri);
+    if (!sourceFile.exists || !sourceFile.size) {
+      throw new Error('Talisman JPEG does not exist or is empty');
+    }
+  } catch (reason) {
+    logPhotoSaveFailure('source-file-validation', reason, { uri });
+    throw new Error('이미지를 저장하지 못했어요. 다시 시도해주세요.');
+  }
+
+  let permission: Awaited<ReturnType<typeof MediaLibrary.requestPermissionsAsync>>;
+  try {
+    permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+  } catch (reason) {
+    logPhotoSaveFailure('permission-request', reason, {
+      uri,
+      exists: sourceFile.exists,
+      size: sourceFile.size,
+    });
+    throw new Error('이미지를 저장하지 못했어요. 다시 시도해주세요.');
+  }
+
+  if (!permission.granted) {
+    logPhotoSaveFailure('permission-denied', new PhotoLibraryPermissionError(permission.canAskAgain), {
+      status: permission.status,
+      canAskAgain: permission.canAskAgain,
+      accessPrivileges: permission.accessPrivileges,
+    });
+    throw new PhotoLibraryPermissionError(permission.canAskAgain);
+  }
+
+  try {
+    await MediaLibrary.Asset.create(uri);
+  } catch (reason) {
+    logPhotoSaveFailure('asset-create', reason, {
+      uri,
+      exists: sourceFile.exists,
+      size: sourceFile.size,
+      extension: sourceFile.extension,
+    });
+    throw new Error('이미지를 저장하지 못했어요. 다시 시도해주세요.');
+  }
 }
 
 export const TALISMAN_OUTPUT_SIZE = { width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT } as const;

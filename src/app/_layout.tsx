@@ -5,10 +5,14 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   NotoSerifKR_400Regular,
+} from '@expo-google-fonts/noto-serif-kr/400Regular';
+import {
   NotoSerifKR_500Medium,
+} from '@expo-google-fonts/noto-serif-kr/500Medium';
+import {
   NotoSerifKR_700Bold,
-  useFonts,
-} from '@expo-google-fonts/noto-serif-kr';
+} from '@expo-google-fonts/noto-serif-kr/700Bold';
+import { useFonts } from '@expo-google-fonts/noto-serif-kr/useFonts';
 
 import { CreateFlowProvider } from '@/store/CreateFlowContext';
 

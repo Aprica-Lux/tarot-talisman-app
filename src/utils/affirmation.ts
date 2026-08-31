@@ -96,6 +96,47 @@ export const AFFIRMATION_FONT_RULES = [
 
 export const MIN_AFFIRMATION_FONT_SIZE = 16;
 export const AFFIRMATION_LINE_HEIGHT_RATIO = 1.45;
+export const MAX_AFFIRMATION_CANVAS_LINES = 4;
+
+const AFFIRMATION_BOX_WIDTH = 360 * 0.82;
+const AFFIRMATION_TRACKING_RATIO = 0.975;
+
+function canvasCharacterUnits(character: string): number {
+  if (/\s/u.test(character)) return 0.45;
+  if ((character.codePointAt(0) ?? 0) <= 0xff) return 0.55;
+  return 1;
+}
+
+export function estimateAffirmationCanvasLines(
+  value: string,
+  fontSize: number = MIN_AFFIRMATION_FONT_SIZE,
+): number {
+  const normalized = normalizeAffirmation(value);
+  if (!normalized) return 0;
+  const lineCapacity = AFFIRMATION_BOX_WIDTH / (fontSize * AFFIRMATION_TRACKING_RATIO);
+
+  return normalized.split('\n').reduce((total, line) => {
+    const units = Array.from(line).reduce(
+      (lineTotal, character) => lineTotal + canvasCharacterUnits(character),
+      0,
+    );
+    return total + Math.max(1, Math.ceil(units / lineCapacity));
+  }, 0);
+}
+
+export function fitsAffirmationCanvas(value: string): boolean {
+  return estimateAffirmationCanvasLines(value) <= MAX_AFFIRMATION_CANVAS_LINES;
+}
+
+export function affirmationCanvasFontSize(value: string): number {
+  const initialSize = affirmationFontSizeForLength(value);
+  for (let fontSize = initialSize; fontSize >= MIN_AFFIRMATION_FONT_SIZE; fontSize -= 1) {
+    if (estimateAffirmationCanvasLines(value, fontSize) <= MAX_AFFIRMATION_CANVAS_LINES) {
+      return fontSize;
+    }
+  }
+  return MIN_AFFIRMATION_FONT_SIZE;
+}
 
 /** Pick the canvas font size from the specification's length bands. */
 export function affirmationFontSizeForLength(value: string | number): number {

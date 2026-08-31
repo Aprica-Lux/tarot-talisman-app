@@ -7,11 +7,13 @@ export function PermissionErrorSheet({
   visible,
   message,
   onRetry,
+  onOpenSettings,
   onClose,
 }: {
   visible: boolean;
   message: string;
   onRetry: () => void;
+  onOpenSettings?: () => void;
   onClose: () => void;
 }) {
   return (
@@ -21,6 +23,7 @@ export function PermissionErrorSheet({
           <Text style={styles.title}>저장할 수 없어요</Text>
           <Text style={styles.message}>{message}</Text>
           <PrimaryButton onPress={onRetry}>다시 시도</PrimaryButton>
+          {onOpenSettings ? <SecondaryButton onPress={onOpenSettings}>앱 설정 확인</SecondaryButton> : null}
           <SecondaryButton onPress={onClose}>닫기</SecondaryButton>
         </Pressable>
       </Pressable>

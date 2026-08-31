@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   AFFIRMATION_FONT_RULES,
   MAX_AFFIRMATION_LENGTH,
+  affirmationCanvasFontSize,
   affirmationFontSizeForLength,
   affirmationLength,
   affirmationLineHeight,
+  estimateAffirmationCanvasLines,
+  fitsAffirmationCanvas,
   getAffirmationFontMetrics,
   isAffirmationValid,
   normalizeAffirmation,
@@ -82,6 +85,17 @@ describe('affirmation utilities', () => {
       lineHeight: 33.35,
     });
     expect(AFFIRMATION_FONT_RULES).toHaveLength(4);
+  });
+
+  it('rejects text that would exceed the fixed four-line wallpaper region', () => {
+    expect(estimateAffirmationCanvasLines('가'.repeat(65))).toBe(4);
+    expect(fitsAffirmationCanvas('가'.repeat(65))).toBe(true);
+    expect(estimateAffirmationCanvasLines('가'.repeat(80))).toBe(5);
+    expect(fitsAffirmationCanvas('가'.repeat(80))).toBe(false);
+    expect(fitsAffirmationCanvas('A'.repeat(80))).toBe(true);
+    expect(fitsAffirmationCanvas('첫 줄\n\n둘째 줄')).toBe(true);
+    expect(affirmationCanvasFontSize('가'.repeat(35))).toBe(23);
+    expect(affirmationCanvasFontSize('가'.repeat(65))).toBe(18);
   });
 });
 

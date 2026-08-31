@@ -8,19 +8,38 @@ import { PrimaryButton } from '@/components/Buttons';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { fontFamilies, palette, radii, spacing } from '@/constants/design';
 import { getThemeById } from '@/data/themes';
+import { getResolvedCardById } from '@/hooks/useResolvedCatalog';
 import { useCreateFlow } from '@/store/CreateFlowContext';
-import { normalizeAffirmation, validateAffirmation } from '@/utils/affirmation';
+import { fitsAffirmationCanvas, normalizeAffirmation, validateAffirmation } from '@/utils/affirmation';
 import { formatLocalDate } from '@/utils/date';
 
 export default function IntentionScreen() {
   const { draft, setAffirmationText, setMemo } = useCreateFlow();
   const [error, setError] = useState<string>();
   const theme = getThemeById(draft.themeId ?? '');
+  const card = getResolvedCardById(draft.cardId);
+
+  if (!theme || !card) {
+    const target = theme ? '/create/card' : '/create/theme';
+    return (
+      <AppScreen>
+        <ScreenHeader title="소원 작성" />
+        <Text style={styles.flowError}>먼저 테마와 카드를 선택해주세요.</Text>
+        <PrimaryButton onPress={() => router.replace(target)}>
+          {theme ? '카드 선택으로 돌아가기' : '테마 선택으로 돌아가기'}
+        </PrimaryButton>
+      </AppScreen>
+    );
+  }
 
   const continueFlow = () => {
     const validation = validateAffirmation(draft.affirmationText);
     if (!validation.valid) {
       setError(validation.reason === 'empty' ? '소원 문구를 입력해주세요.' : '문구가 지정된 영역을 넘어요. 조금 더 짧게 작성해주세요.');
+      return;
+    }
+    if (!fitsAffirmationCanvas(validation.value)) {
+      setError('문구가 지정된 영역을 넘어요. 조금 더 짧게 작성해주세요.');
       return;
     }
     setError(undefined);
@@ -62,4 +81,5 @@ const styles = StyleSheet.create({
   dateBox: { borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, borderRadius: radii.md, padding: spacing.md, flexDirection: 'row', justifyContent: 'space-between' },
   dateLabel: { color: palette.ink, fontFamily: fontFamilies.serifMedium, fontSize: 14 },
   date: { color: palette.muted, fontFamily: fontFamilies.ui, fontSize: 14 },
+  flowError: { color: palette.danger, fontFamily: fontFamilies.serif, fontSize: 15, lineHeight: 24, textAlign: 'center', marginVertical: spacing.xl },
 });

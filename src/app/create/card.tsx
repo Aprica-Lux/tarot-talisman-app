@@ -24,6 +24,16 @@ export default function CardSelectScreen() {
       .filter((card): card is (typeof tarotCardsWithAssets)[number] => Boolean(card));
   }, [tab, theme]);
 
+  if (!theme) {
+    return (
+      <AppScreen>
+        <ScreenHeader title="카드 선택" />
+        <Text style={styles.error}>먼저 마음에 담을 테마를 선택해주세요.</Text>
+        <PrimaryButton onPress={() => router.replace('/create/theme')}>테마 선택으로 돌아가기</PrimaryButton>
+      </AppScreen>
+    );
+  }
+
   return (
     <AppScreen footer={<PrimaryButton disabled={!draft.cardId} onPress={() => router.push('/create/intention')}>다음</PrimaryButton>}>
       <ScreenHeader title="직관에 끌리는 카드를 선택하세요." subtitle="추천을 참고하거나, 전체 카드에서 자유롭게 고르세요." />
@@ -55,4 +65,5 @@ const styles = StyleSheet.create({
   tabText: { color: palette.muted, fontFamily: fontFamilies.serifMedium, fontSize: 14 },
   tabTextActive: { color: palette.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: '2.9%', rowGap: spacing.md, paddingBottom: spacing.md },
+  error: { color: palette.danger, fontFamily: fontFamilies.serif, fontSize: 15, lineHeight: 24, textAlign: 'center', marginVertical: spacing.xl },
 });

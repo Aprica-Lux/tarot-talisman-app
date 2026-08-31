@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { AuraBackdrop } from '@/components/AuraBackdrop';
 import { fontFamilies, tightTracking } from '@/constants/design';
 import type { TarotCardWithAsset, ThemeDefinition } from '@/types';
+import { affirmationCanvasFontSize } from '@/utils/affirmation';
 
 export type TalismanCanvasProps = {
   width: number;
@@ -20,8 +21,7 @@ export const TalismanCanvas = forwardRef<View, TalismanCanvasProps>(function Tal
   ref,
 ) {
   const scale = width / 360;
-  const length = affirmationText.length;
-  const logicalFontSize = length <= 35 ? 23 : length <= 50 ? 21 : length <= 65 ? 19 : 17;
+  const logicalFontSize = affirmationCanvasFontSize(affirmationText);
   const fontSize = logicalFontSize * scale;
 
   return (

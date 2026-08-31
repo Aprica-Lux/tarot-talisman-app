@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StatusChip } from '@/components/StatusChip';
@@ -5,6 +6,8 @@ import { fontFamilies, palette, radii, spacing } from '@/constants/design';
 import type { TalismanRecord } from '@/utils/serialization';
 
 export function TalismanListItem({ talisman, fallbackImage, onPress }: { talisman: TalismanRecord; fallbackImage: any; onPress: () => void }) {
+  const [useFallback, setUseFallback] = useState(false);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -12,7 +15,12 @@ export function TalismanListItem({ talisman, fallbackImage, onPress }: { talisma
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <Image source={talisman.imageUri ? { uri: talisman.imageUri } : fallbackImage} style={styles.thumb} resizeMode="cover" />
+      <Image
+        source={!useFallback && talisman.imageUri ? { uri: talisman.imageUri } : fallbackImage}
+        style={styles.thumb}
+        resizeMode={useFallback ? 'contain' : 'cover'}
+        onError={() => setUseFallback(true)}
+      />
       <View style={styles.copy}>
         <Text numberOfLines={2} style={styles.affirmation}>{talisman.affirmationText}</Text>
         <View style={styles.meta}>

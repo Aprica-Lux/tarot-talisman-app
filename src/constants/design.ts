@@ -38,10 +38,13 @@ export const fontFamilies = {
 
 export const tightTracking = (fontSize: number) => fontSize * -0.025;
 
-export const shadow = {
-  shadowColor: '#68492F',
-  shadowOpacity: 0.15,
-  shadowRadius: 14,
-  shadowOffset: { width: 0, height: 7 },
-  elevation: 5,
-} as const;
+export const shadow = Platform.select({
+  web: { boxShadow: '0 7px 14px rgba(104, 73, 47, 0.15)' },
+  default: {
+    shadowColor: '#68492F',
+    shadowOpacity: 0.15,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 5,
+  },
+})!;

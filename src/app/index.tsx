@@ -60,7 +60,7 @@ export default function HomeScreen() {
             resizeMode="cover"
           />
           <View style={styles.recentCopy}>
-            <Text style={styles.affirmation} numberOfLines={3}>{latest.affirmationText}</Text>
+            <Text style={styles.affirmation} numberOfLines={2}>{latest.affirmationText}</Text>
             <Text style={styles.date}>{latest.displayDate}</Text>
             <StatusChip status={latest.status} />
           </View>

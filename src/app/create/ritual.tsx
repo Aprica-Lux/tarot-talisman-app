@@ -48,8 +48,15 @@ export default function RitualScreen() {
   }, [running]);
 
   if (!theme || !card) {
+    const target = theme ? '/create/card' : '/create/theme';
     return (
-      <AppScreen><ScreenHeader title="심상화" /><Text style={styles.error}>먼저 테마와 카드를 선택해주세요.</Text></AppScreen>
+      <AppScreen>
+        <ScreenHeader title="심상화" />
+        <Text style={styles.error}>먼저 테마와 카드를 선택해주세요.</Text>
+        <PrimaryButton onPress={() => router.replace(target)}>
+          {theme ? '카드 선택으로 돌아가기' : '테마 선택으로 돌아가기'}
+        </PrimaryButton>
+      </AppScreen>
     );
   }
 
@@ -77,5 +84,5 @@ const styles = StyleSheet.create({
   guide: { color: palette.muted, fontFamily: fontFamilies.serif, fontSize: 13, lineHeight: 21, textAlign: 'center', marginVertical: spacing.md },
   affirmation: { fontFamily: fontFamilies.serifMedium, fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: spacing.lg },
   start: { width: '100%', marginTop: spacing.lg },
-  error: { color: palette.danger, textAlign: 'center', fontFamily: fontFamilies.serif },
+  error: { color: palette.danger, textAlign: 'center', fontFamily: fontFamilies.serif, fontSize: 15, lineHeight: 24, marginVertical: spacing.xl },
 });
