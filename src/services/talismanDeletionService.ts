@@ -49,3 +49,30 @@ export async function deleteTalismanAndInternalImage(
 
   return true;
 }
+
+export type TalismanBatchDeletionResult = {
+  deletedIds: string[];
+  failedIds: string[];
+};
+
+export async function deleteTalismansAndInternalImages(
+  ids: readonly string[],
+  dependencies: TalismanDeletionDependencies = defaultDependencies,
+): Promise<TalismanBatchDeletionResult> {
+  const uniqueIds = [...new Set(ids.filter((id) => typeof id === 'string' && id.trim().length > 0))];
+  const result: TalismanBatchDeletionResult = { deletedIds: [], failedIds: [] };
+
+  // AsyncStorage deletions are intentionally sequential so read-modify-write
+  // operations cannot overwrite one another and restore an earlier record.
+  for (const id of uniqueIds) {
+    try {
+      const deleted = await deleteTalismanAndInternalImage(id, dependencies);
+      (deleted ? result.deletedIds : result.failedIds).push(id);
+    } catch (reason) {
+      console.error('[TalismanDeletion] batch-record-delete', reason, { id });
+      result.failedIds.push(id);
+    }
+  }
+
+  return result;
+}

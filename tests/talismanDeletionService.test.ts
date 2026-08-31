@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 
-import { deleteTalismanAndInternalImage } from '../src/services/talismanDeletionService';
+import {
+  deleteTalismanAndInternalImage,
+  deleteTalismansAndInternalImages,
+} from '../src/services/talismanDeletionService';
 import type { TalismanRecord } from '../src/utils/serialization';
 
 const talisman: TalismanRecord = {
@@ -41,5 +44,45 @@ describe('talisman deletion service', () => {
       deleteInternalImage,
     })).resolves.toBe(true);
     expect(deleteInternalImage).toHaveBeenCalledWith(talisman.imageUri);
+  });
+
+  it('deletes multiple selected records while preserving unselected records', async () => {
+    const records = new Map<string, TalismanRecord>([
+      ['one', { ...talisman, id: 'one', imageUri: 'file:///documents/talismans/talisman_one.jpg' }],
+      ['two', { ...talisman, id: 'two', imageUri: 'file:///documents/talismans/talisman_two.jpg' }],
+      ['keep', { ...talisman, id: 'keep', imageUri: 'file:///documents/talismans/talisman_keep.jpg' }],
+    ]);
+    const deleteInternalImage = vi.fn().mockResolvedValue(undefined);
+
+    const result = await deleteTalismansAndInternalImages(['one', 'two'], {
+      getTalismanById: vi.fn(async (id) => records.get(id) ?? null),
+      deleteTalisman: vi.fn(async (id) => records.delete(id)),
+      deleteInternalImage,
+    });
+
+    expect(result).toEqual({ deletedIds: ['one', 'two'], failedIds: [] });
+    expect([...records.keys()]).toEqual(['keep']);
+    expect(deleteInternalImage).toHaveBeenCalledTimes(2);
+  });
+
+  it('continues a batch when one image deletion fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const records = new Map<string, TalismanRecord>([
+      ['one', { ...talisman, id: 'one', imageUri: 'file:///documents/talismans/talisman_one.jpg' }],
+      ['two', { ...talisman, id: 'two', imageUri: 'file:///documents/talismans/talisman_two.jpg' }],
+    ]);
+    const deleteInternalImage = vi.fn()
+      .mockRejectedValueOnce(new Error('Missing file'))
+      .mockResolvedValueOnce(undefined);
+
+    const result = await deleteTalismansAndInternalImages(['one', 'two'], {
+      getTalismanById: vi.fn(async (id) => records.get(id) ?? null),
+      deleteTalisman: vi.fn(async (id) => records.delete(id)),
+      deleteInternalImage,
+    });
+
+    expect(result).toEqual({ deletedIds: ['one', 'two'], failedIds: [] });
+    expect(records.size).toBe(0);
+    expect(deleteInternalImage).toHaveBeenCalledTimes(2);
   });
 });

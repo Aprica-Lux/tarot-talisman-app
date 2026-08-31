@@ -3,11 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { fontFamilies, palette, radii } from '@/constants/design';
 import type { TalismanStatus } from '@/utils/serialization';
 
-export function StatusChip({ status }: { status: TalismanStatus }) {
+export function StatusChip({ status, label }: { status: TalismanStatus; label?: string }) {
   const achieved = status === 'achieved';
   return (
-    <View accessibilityLabel={achieved ? '달성됨' : '진행 중'} style={[styles.chip, achieved && styles.achieved]}>
-      <Text style={[styles.text, achieved && styles.achievedText]}>{achieved ? 'Achieved' : 'Active'}</Text>
+    <View accessibilityLabel={label ?? (achieved ? '달성됨' : '진행 중')} style={[styles.chip, achieved && styles.achieved]}>
+      <Text style={[styles.text, achieved && styles.achievedText]}>{label ?? (achieved ? 'Achieved' : 'Active')}</Text>
     </View>
   );
 }
