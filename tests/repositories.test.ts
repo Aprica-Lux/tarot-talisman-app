@@ -125,11 +125,13 @@ describe('TalismanRepository', () => {
     await expect(repository.updateTalismanStatus('does-not-exist', 'active')).resolves.toBeNull();
   });
 
-  it('deletes existing records and reports whether a record existed', async () => {
-    const { repository } = createRepository();
+  it('deletes existing records persistently and reports whether a record existed', async () => {
+    const { repository, storage } = createRepository();
     const created = await repository.createTalisman(input());
     await expect(repository.deleteTalisman(created.id)).resolves.toBe(true);
     await expect(repository.getAllTalismans()).resolves.toEqual([]);
+    const fresh = new TalismanRepository({ storage, storageKey: STORAGE_KEY });
+    await expect(fresh.getTalismanById(created.id)).resolves.toBeNull();
     await expect(repository.deleteTalisman(created.id)).resolves.toBe(false);
   });
 

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { AppScreen } from '@/components/AppScreen';
@@ -10,12 +10,14 @@ import { fontFamilies, palette, radii, spacing } from '@/constants/design';
 import { getThemeById } from '@/data/themes';
 import { getResolvedCardById } from '@/hooks/useResolvedCatalog';
 import { talismanRepository } from '@/repositories';
+import { deleteTalismanAndInternalImage } from '@/services/talismanDeletionService';
 import type { TalismanRecord } from '@/utils/serialization';
 
 export default function ArchiveDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<TalismanRecord | null>(null);
   const [missingImage, setMissingImage] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -34,6 +36,31 @@ export default function ArchiveDetailScreen() {
   const toggleStatus = async () => {
     const updated = await talismanRepository.updateTalismanStatus(item.id, item.status === 'active' ? 'achieved' : 'active');
     if (updated) setItem(updated);
+  };
+
+  const deleteTalisman = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteTalismanAndInternalImage(item.id);
+      router.replace('/archive');
+    } catch (reason) {
+      console.error('[TalismanDeletion] record-delete', reason, { id: item.id });
+      Alert.alert('삭제할 수 없어요', '부적을 삭제하지 못했어요. 다시 시도해주세요.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmDeletion = () => {
+    Alert.alert(
+      '이 부적을 삭제할까요?',
+      '삭제한 부적은 복구할 수 없어요.',
+      [
+        { text: '취소', style: 'cancel' },
+        { text: '삭제', style: 'destructive', onPress: () => void deleteTalisman() },
+      ],
+    );
   };
 
   return (
@@ -57,6 +84,15 @@ export default function ArchiveDetailScreen() {
       </View>
       <PrimaryButton onPress={toggleStatus}>{item.status === 'active' ? 'Achieved로 변경' : 'Active로 되돌리기'}</PrimaryButton>
       <SecondaryButton onPress={() => router.push('/modal/wallpaper-help')}>배경화면 설정 방법</SecondaryButton>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="이 부적 삭제하기"
+        disabled={deleting}
+        onPress={confirmDeletion}
+        style={({ pressed }) => [styles.deleteButton, pressed && styles.deleteButtonPressed, deleting && styles.deleteButtonDisabled]}
+      >
+        <Text style={styles.deleteButtonText}>이 부적 삭제하기</Text>
+      </Pressable>
     </AppScreen>
   );
 }
@@ -74,4 +110,8 @@ const styles = StyleSheet.create({
   memo: { borderTopWidth: 1, borderTopColor: '#EAD9BC', paddingTop: spacing.md, gap: spacing.sm },
   memoText: { color: palette.ink, fontFamily: fontFamilies.serif, fontSize: 14, lineHeight: 22 },
   empty: { color: palette.muted, fontFamily: fontFamilies.serif, textAlign: 'center', marginVertical: spacing.xl },
+  deleteButton: { minHeight: 52, borderRadius: radii.pill, borderWidth: 1, borderColor: palette.danger, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  deleteButtonPressed: { opacity: 0.82 },
+  deleteButtonDisabled: { opacity: 0.45 },
+  deleteButtonText: { color: palette.danger, fontFamily: fontFamilies.serifMedium, fontSize: 16 },
 });
