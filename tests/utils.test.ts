@@ -97,6 +97,15 @@ describe('affirmation utilities', () => {
     expect(affirmationCanvasFontSize('가'.repeat(35))).toBe(23);
     expect(affirmationCanvasFontSize('가'.repeat(65))).toBe(18);
   });
+
+  it('preserves the font size for short manual lines and rejects five lines', () => {
+    const text = '나는 풍요를 누립니다.\n매일 성장합니다.';
+    expect(affirmationCanvasFontSize(text)).toBe(23);
+    expect(estimateAffirmationCanvasLines(text, 23)).toBe(2);
+    expect(affirmationLineHeight(affirmationCanvasFontSize(text))).toBeCloseTo(33.35);
+    expect(fitsAffirmationCanvas('하나\n둘\n셋\n넷')).toBe(true);
+    expect(fitsAffirmationCanvas('하나\n둘\n셋\n넷\n다섯')).toBe(false);
+  });
 });
 
 describe('date and id utilities', () => {

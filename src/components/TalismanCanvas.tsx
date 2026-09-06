@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { AuraBackdrop } from '@/components/AuraBackdrop';
 import { fontFamilies, tightTracking } from '@/constants/design';
 import type { TarotCardWithAsset, ThemeDefinition } from '@/types';
-import { affirmationCanvasFontSize } from '@/utils/affirmation';
+import { affirmationCanvasFontSize, normalizeAffirmation } from '@/utils/affirmation';
 
 export type TalismanCanvasProps = {
   width: number;
@@ -21,7 +21,8 @@ export const TalismanCanvas = forwardRef<View, TalismanCanvasProps>(function Tal
   ref,
 ) {
   const scale = width / 360;
-  const logicalFontSize = affirmationCanvasFontSize(affirmationText);
+  const normalizedText = normalizeAffirmation(affirmationText);
+  const logicalFontSize = affirmationCanvasFontSize(normalizedText);
   const fontSize = logicalFontSize * scale;
 
   return (
@@ -41,8 +42,9 @@ export const TalismanCanvas = forwardRef<View, TalismanCanvasProps>(function Tal
         <View style={styles.affirmationBox}>
           <Text
             accessibilityLabel={`소원 문구: ${affirmationText}`}
-            adjustsFontSizeToFit
-            minimumFontScale={16 / logicalFontSize}
+            // Native auto-fitting shrinks glyphs independently of lineHeight.
+            // Keep the shared logical font size and its line spacing together.
+            allowFontScaling={false}
             numberOfLines={4}
             style={[
               styles.affirmation,
@@ -54,10 +56,10 @@ export const TalismanCanvas = forwardRef<View, TalismanCanvasProps>(function Tal
               },
             ]}
           >
-            {affirmationText}
+            {normalizedText}
           </Text>
         </View>
-        <Text style={[styles.date, { color: theme.colors.text, fontSize: 12 * scale }]}>{displayDate}</Text>
+        <Text allowFontScaling={false} style={[styles.date, { color: theme.colors.text, fontSize: 12 * scale }]}>{displayDate}</Text>
       </LinearGradient>
     </View>
   );
@@ -68,6 +70,6 @@ const styles = StyleSheet.create({
   aura: { position: 'absolute', left: '5%', right: '5%', top: '16%', height: '44%' },
   card: { position: 'absolute', width: '52%', height: '40%', left: '24%', top: '19%' },
   affirmationBox: { position: 'absolute', left: '9%', right: '9%', top: '63%', height: '18%', alignItems: 'center', justifyContent: 'center' },
-  affirmation: { width: '100%', textAlign: 'center', fontFamily: fontFamilies.serifMedium },
+  affirmation: { width: '100%', textAlign: 'center', fontFamily: fontFamilies.serifMedium, includeFontPadding: false },
   date: { position: 'absolute', left: 0, right: 0, bottom: '7%', textAlign: 'center', fontFamily: fontFamilies.serif, opacity: 0.86 },
 });
