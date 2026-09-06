@@ -95,7 +95,19 @@ export async function captureAndPersistTalisman(
 
 export async function saveTalismanToPhotoLibrary(uri: string): Promise<void> {
   if (Platform.OS === 'web') {
-    throw new Error('사진 저장은 Android 또는 iOS 앱에서 사용할 수 있어요.');
+    if (!/^data:image\/(jpeg|png);base64,/i.test(uri)) {
+      throw new Error('저장된 이미지 파일을 찾을 수 없어요.');
+    }
+    const link = document.createElement('a');
+    link.href = uri;
+    link.download = `talisman.${uri.startsWith('data:image/png') ? 'png' : 'jpg'}`;
+    document.body.appendChild(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+    }
+    return;
   }
 
   let MediaLibrary: typeof import('expo-media-library');

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requestPermissionsAsync = vi.fn();
 const createAsset = vi.fn();
+const fileState = vi.hoisted(() => ({ exists: true, size: 1024 }));
 
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 vi.mock('react-native-view-shot', () => ({ captureRef: vi.fn() }));
@@ -11,8 +12,8 @@ vi.mock('expo-media-library', () => ({
 }));
 vi.mock('expo-file-system', () => ({
   File: class MockFile {
-    exists = true;
-    size = 1024;
+    exists = fileState.exists;
+    size = fileState.size;
     extension = '.jpg';
 
     constructor(readonly uri: string) {}
@@ -27,6 +28,8 @@ import {
 describe('Android talisman photo saving', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fileState.exists = true;
+    fileState.size = 1024;
   });
 
   it('validates the JPEG, requests photo write permission, and creates a media asset', async () => {
@@ -88,5 +91,29 @@ describe('Android talisman photo saving', () => {
         stack: nativeError.stack,
       }),
     );
+  });
+
+  it.each([
+    { exists: false, size: 0 },
+    { exists: true, size: 0 },
+  ])('rejects missing or empty saved images before requesting permission: %o', async (state) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    Object.assign(fileState, state);
+    await expect(saveTalismanToPhotoLibrary('file:///documents/missing.jpg'))
+      .rejects.toThrow('이미지를 저장하지 못했어요. 다시 시도해주세요.');
+    expect(requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(createAsset).not.toHaveBeenCalled();
+  });
+
+  it('can retry the same saved image after permission is denied', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    requestPermissionsAsync
+      .mockResolvedValueOnce({ granted: false, canAskAgain: true })
+      .mockResolvedValueOnce({ granted: true });
+    createAsset.mockResolvedValue({ id: 'retried-asset' });
+    const uri = 'file:///documents/talismans/talisman_1.jpg';
+    await expect(saveTalismanToPhotoLibrary(uri)).rejects.toBeInstanceOf(PhotoLibraryPermissionError);
+    await expect(saveTalismanToPhotoLibrary(uri)).resolves.toBeUndefined();
+    expect(createAsset).toHaveBeenCalledExactlyOnceWith(uri);
   });
 });

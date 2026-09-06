@@ -1,16 +1,18 @@
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { AppScreen } from '@/components/AppScreen';
 import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PermissionErrorSheet } from '@/components/PermissionErrorSheet';
 import { StatusChip } from '@/components/StatusChip';
 import { fontFamilies, palette, radii, spacing } from '@/constants/design';
 import { getThemeById } from '@/data/themes';
 import { getResolvedCardById } from '@/hooks/useResolvedCatalog';
 import { talismanRepository } from '@/repositories';
 import { deleteTalismanAndInternalImage } from '@/services/talismanDeletionService';
+import { PhotoLibraryPermissionError, saveTalismanToPhotoLibrary } from '@/services/talismanImageService';
 import type { TalismanRecord } from '@/utils/serialization';
 
 export default function ArchiveDetailScreen() {
@@ -18,6 +20,10 @@ export default function ArchiveDetailScreen() {
   const [item, setItem] = useState<TalismanRecord | null>(null);
   const [missingImage, setMissingImage] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
+  const [showPhotoSettings, setShowPhotoSettings] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -33,6 +39,29 @@ export default function ArchiveDetailScreen() {
 
   const theme = getThemeById(item.themeId);
   const card = getResolvedCardById(item.cardId);
+  const saveImage = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSaved(false);
+    setSaveError(undefined);
+    setShowPhotoSettings(false);
+    try {
+      await saveTalismanToPhotoLibrary(item.imageUri);
+      setSaved(true);
+    } catch (reason) {
+      setShowPhotoSettings(reason instanceof PhotoLibraryPermissionError && !reason.canAskAgain);
+      setSaveError(reason instanceof Error ? reason.message : '이미지를 저장하지 못했어요. 다시 시도해주세요.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const openPhotoSettings = async () => {
+    try {
+      await Linking.openSettings();
+    } catch {
+      setSaveError('앱 설정을 열지 못했어요. 기기의 설정에서 사진 접근 권한을 확인해주세요.');
+    }
+  };
   const toggleStatus = async () => {
     const updated = await talismanRepository.updateTalismanStatus(item.id, item.status === 'active' ? 'achieved' : 'active');
     if (updated) setItem(updated);
@@ -83,6 +112,8 @@ export default function ArchiveDetailScreen() {
         {item.memo ? <View style={styles.memo}><Text style={styles.label}>메모</Text><Text style={styles.memoText}>{item.memo}</Text></View> : null}
       </View>
       <PrimaryButton onPress={toggleStatus}>{item.status === 'active' ? 'Achieved로 변경' : 'Active로 되돌리기'}</PrimaryButton>
+      <SecondaryButton loading={saving} onPress={saveImage}>부적 다시 저장하기</SecondaryButton>
+      {saved ? <Text accessibilityLiveRegion="polite" style={styles.saved}>{Platform.OS === 'web' ? '부적 이미지 다운로드를 요청했어요.' : '부적을 사진에 저장했어요.'}</Text> : null}
       <SecondaryButton onPress={() => router.push('/modal/wallpaper-help')}>배경화면 설정 방법</SecondaryButton>
       <Pressable
         accessibilityRole="button"
@@ -93,11 +124,19 @@ export default function ArchiveDetailScreen() {
       >
         <Text style={styles.deleteButtonText}>이 부적 삭제하기</Text>
       </Pressable>
+      <PermissionErrorSheet
+        visible={Boolean(saveError)}
+        message={saveError ?? ''}
+        onRetry={saveImage}
+        onOpenSettings={showPhotoSettings ? openPhotoSettings : undefined}
+        onClose={() => setSaveError(undefined)}
+      />
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  saved: { color: palette.success, textAlign: 'center', marginVertical: spacing.sm },
   image: { width: '78%', alignSelf: 'center', aspectRatio: 9 / 20, borderRadius: radii.md, backgroundColor: '#F3E6CF', marginBottom: spacing.lg },
   imageError: { width: '78%', alignSelf: 'center', aspectRatio: 9 / 20, borderRadius: radii.md, backgroundColor: '#F3E6CF', marginBottom: spacing.lg, alignItems: 'center', justifyContent: 'center', padding: spacing.md },
   cardFallback: { width: '70%', height: '68%' },
