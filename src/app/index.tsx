@@ -44,7 +44,7 @@ export default function HomeScreen() {
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>최근 부적</Text>
-        {latest ? <Pressable onPress={() => router.push('/archive')}><Text style={styles.link}>전체 보기</Text></Pressable> : null}
+        {latest ? <Pressable onPress={() => router.push('/archive')} style={styles.linkButton}><Text style={styles.link}>전체 보기</Text></Pressable> : null}
       </View>
 
       {latest ? (
@@ -85,8 +85,9 @@ const styles = StyleSheet.create({
   actions: { gap: spacing.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { color: palette.ink, fontFamily: fontFamilies.serifBold, fontSize: 20 },
+  linkButton: { pointerEvents: 'box-only' },
   link: { color: palette.rose, fontFamily: fontFamilies.ui, fontSize: 13, fontWeight: '700' },
-  recent: { flexDirection: 'row', gap: spacing.md, padding: spacing.sm, borderRadius: radii.md, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
+  recent: { pointerEvents: 'box-only', flexDirection: 'row', gap: spacing.md, padding: spacing.sm, borderRadius: radii.md, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
   pressed: { opacity: 0.82 },
   recentImage: { width: 96, height: 150, borderRadius: radii.sm, backgroundColor: '#F4E6CF' },
   recentCopy: { flex: 1, paddingVertical: spacing.sm, alignItems: 'flex-start', gap: spacing.sm },

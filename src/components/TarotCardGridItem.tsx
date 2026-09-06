@@ -27,7 +27,7 @@ export function TarotCardGridItem({ card, selected, onPress }: { card: TarotCard
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: '31.4%', borderRadius: radii.sm, padding: spacing.xs, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,253,248,0.72)' },
+  wrap: { pointerEvents: 'box-only', width: '31.4%', borderRadius: radii.sm, padding: spacing.xs, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,253,248,0.72)' },
   selected: { borderColor: palette.gold, backgroundColor: '#FFF4D6' },
   pressed: { opacity: 0.8 },
   imageFrame: { width: '100%', aspectRatio: 2 / 3, overflow: 'hidden' },

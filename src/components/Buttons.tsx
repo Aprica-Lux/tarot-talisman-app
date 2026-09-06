@@ -68,6 +68,7 @@ export function SecondaryButton({
 
 const styles = StyleSheet.create({
   base: {
+    pointerEvents: 'box-only',
     minHeight: 52,
     borderRadius: radii.pill,
     alignItems: 'center',

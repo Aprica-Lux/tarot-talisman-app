@@ -25,7 +25,10 @@ function logPhotoSaveFailure(
   reason: unknown,
   details?: Record<string, unknown>,
 ) {
-  console.error(`[TalismanPhotoSave] ${stage}`, reason, details ?? {});
+  const error = reason instanceof Error
+    ? { name: reason.name, message: reason.message, stack: reason.stack }
+    : { reason };
+  console.error(`[TalismanPhotoSave] ${stage}`, { ...details, ...error });
 }
 
 async function resizeWebCapture(dataUri: string): Promise<string> {
@@ -78,6 +81,15 @@ export async function captureAndPersistTalisman(
   await temporary.copy(destination, { overwrite: true });
   if (!destination.exists) throw new Error('Persistent talisman file was not created');
 
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.info('[TalismanCapture] persisted', {
+      temporaryUri,
+      destinationUri: destination.uri,
+      exists: destination.exists,
+      size: destination.size,
+    });
+  }
+
   return { uri: destination.uri, width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT, format: 'jpg' };
 }
 
@@ -128,6 +140,14 @@ export async function saveTalismanToPhotoLibrary(uri: string): Promise<void> {
   }
 
   try {
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.info('[TalismanPhotoSave] asset-create', {
+        uri,
+        exists: sourceFile.exists,
+        size: sourceFile.size,
+        extension: sourceFile.extension,
+      });
+    }
     await MediaLibrary.Asset.create(uri);
   } catch (reason) {
     logPhotoSaveFailure('asset-create', reason, {

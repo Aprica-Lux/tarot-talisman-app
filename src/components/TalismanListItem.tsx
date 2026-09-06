@@ -52,7 +52,7 @@ export function TalismanListItem({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.md, padding: spacing.sm, borderWidth: 1, borderColor: 'rgba(221,191,139,0.72)', borderRadius: radii.md, backgroundColor: palette.surface },
+  row: { pointerEvents: 'box-only', flexDirection: 'row', gap: spacing.md, padding: spacing.sm, borderWidth: 1, borderColor: 'rgba(221,191,139,0.72)', borderRadius: radii.md, backgroundColor: palette.surface },
   selectedRow: { borderColor: palette.gold, backgroundColor: '#FFF8E8' },
   pressed: { opacity: 0.8 },
   checkbox: { position: 'absolute', zIndex: 2, top: spacing.sm, right: spacing.sm, width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },

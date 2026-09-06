@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   memo: { borderTopWidth: 1, borderTopColor: '#EAD9BC', paddingTop: spacing.md, gap: spacing.sm },
   memoText: { color: palette.ink, fontFamily: fontFamilies.serif, fontSize: 14, lineHeight: 22 },
   empty: { color: palette.muted, fontFamily: fontFamilies.serif, textAlign: 'center', marginVertical: spacing.xl },
-  deleteButton: { minHeight: 52, borderRadius: radii.pill, borderWidth: 1, borderColor: palette.danger, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  deleteButton: { pointerEvents: 'box-only', minHeight: 52, borderRadius: radii.pill, borderWidth: 1, borderColor: palette.danger, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   deleteButtonPressed: { opacity: 0.82 },
   deleteButtonDisabled: { opacity: 0.45 },
   deleteButtonText: { color: palette.danger, fontFamily: fontFamilies.serifMedium, fontSize: 16 },

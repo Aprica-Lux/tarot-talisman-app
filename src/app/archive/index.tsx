@@ -131,7 +131,7 @@ export default function ArchiveScreen() {
                 accessibilityRole="button"
                 disabled={visible.length === 0}
                 onPress={toggleAllVisible}
-                style={visible.length === 0 && styles.selectionActionDisabled}
+                style={[styles.selectAllButton, visible.length === 0 && styles.selectionActionDisabled]}
               >
                 <Text style={styles.selectAllText}>{allVisibleSelected ? '전체 선택 해제' : '전체 선택'}</Text>
               </Pressable>
@@ -166,20 +166,21 @@ function FilterButton({ label, active, onPress }: { label: string; active: boole
 
 const styles = StyleSheet.create({
   headerWrap: { position: 'relative' },
-  selectionAction: { position: 'absolute', right: 0, top: 0, minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  selectionAction: { pointerEvents: 'box-only', position: 'absolute', right: 0, top: 0, zIndex: 1, elevation: 1, minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   selectionActionDisabled: { opacity: 0.4 },
   selectionActionText: { color: palette.ink, fontFamily: fontFamilies.serifMedium, fontSize: 14 },
   filters: { flexDirection: 'row', backgroundColor: '#F3E8D5', borderRadius: radii.md, padding: 4, marginBottom: spacing.lg },
-  filter: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
+  filter: { pointerEvents: 'box-only', flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
   filterActive: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
   filterText: { color: palette.muted, fontFamily: fontFamilies.ui, fontSize: 12, fontWeight: '700' },
   filterTextActive: { color: palette.ink },
   selectionBar: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -spacing.sm, marginBottom: spacing.md },
   selectionCount: { color: palette.muted, fontFamily: fontFamilies.serif, fontSize: 13 },
   selectAllText: { color: palette.ink, fontFamily: fontFamilies.serifMedium, fontSize: 13 },
+  selectAllButton: { pointerEvents: 'box-only' },
   list: { gap: spacing.md },
   noResults: { color: palette.muted, fontFamily: fontFamilies.serif, fontSize: 14, textAlign: 'center', marginTop: spacing.xl },
-  deleteButton: { minHeight: 52, borderRadius: radii.pill, borderWidth: 1, borderColor: palette.danger, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
+  deleteButton: { pointerEvents: 'box-only', minHeight: 52, borderRadius: radii.pill, borderWidth: 1, borderColor: palette.danger, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
   deleteButtonPressed: { opacity: 0.82 },
   deleteButtonDisabled: { opacity: 0.45 },
   deleteButtonText: { color: palette.danger, fontFamily: fontFamilies.serifMedium, fontSize: 16 },

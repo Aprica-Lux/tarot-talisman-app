@@ -60,7 +60,7 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
 
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', borderRadius: radii.md, backgroundColor: '#F3E8D5', padding: 4, marginBottom: spacing.lg },
-  tab: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
+  tab: { pointerEvents: 'box-only', flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
   tabActive: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
   tabText: { color: palette.muted, fontFamily: fontFamilies.serifMedium, fontSize: 14 },
   tabTextActive: { color: palette.ink },

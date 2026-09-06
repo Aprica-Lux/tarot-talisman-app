@@ -80,8 +80,13 @@ describe('Android talisman photo saving', () => {
     ).rejects.toThrow('이미지를 저장하지 못했어요. 다시 시도해주세요.');
     expect(consoleError).toHaveBeenCalledWith(
       '[TalismanPhotoSave] asset-create',
-      nativeError,
-      expect.objectContaining({ exists: true, extension: '.jpg', size: 1024 }),
+      expect.objectContaining({
+        exists: true,
+        extension: '.jpg',
+        size: 1024,
+        message: nativeError.message,
+        stack: nativeError.stack,
+      }),
     );
   });
 });

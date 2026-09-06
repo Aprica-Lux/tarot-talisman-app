@@ -49,7 +49,7 @@ export default function IntentionScreen() {
 
   return (
     <AppScreen keyboardAware footer={<PrimaryButton onPress={continueFlow}>1분 심상화 시작</PrimaryButton>}>
-      <ScreenHeader title="당신의 소원을 문장으로 적어보세요." subtitle="현재의 마음을 있는 그대로 적어도 괜찮아요." />
+      <ScreenHeader title="소원을 적어보세요." subtitle="현재의 마음을 있는 그대로 적어도 괜찮아요." />
       <View style={styles.form}>
         <AffirmationTextBox
           label="소원 / 확언"

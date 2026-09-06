@@ -43,7 +43,7 @@ export function ThemeOptionCard({
 }
 
 const styles = StyleSheet.create({
-  pressable: { width: '48%', minHeight: 176 },
+  pressable: { pointerEvents: 'box-only', width: '48%', minHeight: 176 },
   pressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
   card: { flex: 1, borderWidth: 1, borderColor: 'rgba(183,131,63,0.45)', borderRadius: radii.md, overflow: 'hidden', justifyContent: 'flex-end', padding: spacing.md, ...shadow },
   selected: { borderColor: palette.gold, borderWidth: 2 },

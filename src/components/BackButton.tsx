@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { palette } from '@/constants/design';
 
@@ -11,18 +11,26 @@ export function BackButton({ style }: { style?: StyleProp<ViewStyle> }) {
       accessibilityLabel="뒤로 가기"
       hitSlop={8}
       onPress={() => router.back()}
-      style={({ pressed }) => [styles.button, style, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.touchTarget, style, pressed && styles.pressed]}
     >
-      <Ionicons name="arrow-back" size={23} color={palette.ink} />
+      <View pointerEvents="none" style={styles.circle}>
+        <Ionicons pointerEvents="none" name="arrow-back" size={23} color={palette.ink} />
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
+  touchTarget: {
     width: 48,
     height: 48,
-    borderRadius: 9999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: palette.border,
     alignItems: 'center',
