@@ -87,6 +87,7 @@ export default function ResultScreen() {
 
   const startAgain = () => {
     resetDraft();
+    router.dismissAll();
     router.replace('/create/theme');
   };
 
@@ -99,6 +100,7 @@ export default function ResultScreen() {
 
   const openArchive = () => {
     resetDraft();
+    router.dismissAll();
     router.replace('/archive');
   };
 
