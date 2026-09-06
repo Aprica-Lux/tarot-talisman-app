@@ -10,7 +10,10 @@ export function BackButton({ style }: { style?: StyleProp<ViewStyle> }) {
       accessibilityRole="button"
       accessibilityLabel="뒤로 가기"
       hitSlop={8}
-      onPress={() => router.back()}
+      onPress={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
+      }}
       style={({ pressed }) => [styles.touchTarget, style, pressed && styles.pressed]}
     >
       <View pointerEvents="none" style={styles.circle}>
